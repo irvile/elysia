@@ -1,5 +1,6 @@
 import { Elysia } from '../../src'
 
+import { $ } from 'bun'
 import { describe, expect, it } from 'bun:test'
 import { req } from '../utils'
 
@@ -338,5 +339,99 @@ describe('derive', () => {
 		await app.handle(req('/'))
 
 		expect(isOnErrorCalled).toBe(false)
+	})
+
+	it('scoped derive context available in beforeHandle for all HTTP methods', async () => {
+		const myPlugin = new Elysia({ name: 'myPlugin' }).derive(
+			{ as: 'scoped' },
+			async () => {
+				return {
+					name: 'Elysia'
+				}
+			}
+		)
+
+		const app = new Elysia()
+			.use(myPlugin)
+			.get('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.post('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.put('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.patch('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.delete('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.options('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.head('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.connect('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+			.all('/', ({ name }) => 'Hello Elysia', {
+				beforeHandle: ({ name }) => {
+					expect(name).toBe('Elysia')
+				}
+			})
+
+		const methods = [
+			'GET',
+			'POST',
+			'PUT',
+			'PATCH',
+			'DELETE',
+			'OPTIONS',
+			'HEAD',
+			'CONNECT'
+		]
+		await Promise.all(
+			methods.map((method) => app.handle(req('/', { method })))
+		)
+	})
+
+	it('typeScript validation', async () => {
+		const tscResult =
+			await $`bunx tsc --noEmit --strict test/lifecycle/derive.test.ts`
+				.nothrow()
+				.quiet()
+
+		const output = tscResult.stdout.toString() + tscResult.stderr.toString()
+		const ourErrors = output
+			.split('\n')
+			.filter(
+				(line) =>
+					line.includes(
+						'test/lifecycle/derive.test.ts'
+					) &&
+					line.includes('error TS') &&
+					!line.includes('node_modules')
+			)
+
+		expect(ourErrors.length).toBe(0)
 	})
 })
